@@ -664,7 +664,8 @@
   // /homeys/<homeyId>/flows/<uuid>  and  /homeys/<homeyId>/flows/advanced/<uuid>
   // (create routes like /flows/create don't match: no UUID, nothing stored yet)
   const FLOW_ROUTE = /^\/homeys\/([^/]+)\/flows\/(?:(advanced)\/)?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/|$)/i;
-  const HISTORY_ICON = 'M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z';
+  // Same icon the web app ships as K.core.clockArrowCounterclockwise (icons are CSS masks on a span).
+  const HISTORY_ICON_URI = `data:image/svg+xml,%3csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3e%3cpath%20fill='%23303031'%20fill-rule='evenodd'%20d='M32.15%208C45.322%208%2056%2018.745%2056%2032S45.322%2056%2032.15%2056a2.66%202.66%200%200%201-2.65-2.667%202.66%202.66%200%200%201%202.65-2.666c10.245%200%2018.55-8.358%2018.55-18.667s-8.305-18.667-18.55-18.667c-10.244%200-18.549%208.356-18.55%2018.664l4.029.003c.702%200%201.271.61%201.271%201.36%200%20.337-.116.661-.326.911l-6.68%207.945a1.213%201.213%200%200%201-1.794.101l-.095-.1-6.679-7.946a1.43%201.43%200%200%201%20.095-1.922c.233-.225.536-.349.85-.349l4.026-.003.013-.705C8.682%2018.365%2019.213%208%2032.15%208m0%2010.667c1.359%200%202.48%201.03%202.632%202.355l.018.311-.003%209.016%203.838%201.933a2.674%202.674%200%200%201%201.307%203.291l-.122.286a2.644%202.644%200%200%201-3.27%201.316l-.285-.123-5.3-2.667a2.67%202.67%200%200%201-1.444-2.052L29.5%2032V21.333a2.66%202.66%200%200%201%202.65-2.666'/%3e%3c/svg%3e`;
 
   function currentFlowRoute() {
     const m = FLOW_ROUTE.exec(location.pathname);
@@ -679,13 +680,13 @@
     btn.title = T.versions;
     setLabel(btn, T.versions);
 
-    const svg = btn.querySelector('svg');
-    if (svg) {
-      svg.setAttribute('viewBox', '0 0 24 24');
-      svg.replaceChildren();
-      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      path.setAttribute('d', HISTORY_ICON);
-      svg.append(path);
+    // The app renders icons as <span class="Glyph-root…" style="--prop-mask-image: url(...)">.
+    const glyph = btn.querySelector('[class*="Glyph-root"]')
+      || Array.from(btn.querySelectorAll('span')).find((n) => n.style && n.style.getPropertyValue('--prop-mask-image'));
+    if (glyph) {
+      glyph.style.setProperty('--prop-mask-image', `url("${HISTORY_ICON_URI}")`);
+    } else {
+      btn.querySelectorAll('svg').forEach((n) => n.remove()); // unknown icon markup: better none than the wrong one
     }
 
     btn.addEventListener('click', (e) => {
