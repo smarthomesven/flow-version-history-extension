@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Homey Flow Version History",
+  "version": "1.0.0",
+  "description": "View the version history of your Flows and restore old revisions straight from the Homey Web App.",
+  "content_scripts": [
+    {
+      "matches": ["https://my.homey.app/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle",
+      "world": "MAIN"
+    }
+  ]
+}
