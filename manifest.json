@@ -1,8 +1,15 @@
 {
   "manifest_version": 3,
-  "name": "Homey Flow Version History",
+  "name": "Flow Version History for Homey",
   "version": "1.0.0",
   "description": "View the version history of your Flows and restore old revisions straight from the Homey Web App.",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "64": "icons/icon-64.png",
+    "96": "icons/icon-96.png"
+  },
   "content_scripts": [
     {
       "matches": ["https://my.homey.app/*"],
@@ -10,5 +17,17 @@
       "run_at": "document_idle",
       "world": "MAIN"
     }
-  ]
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "@flow-version-history",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": [
+          "authenticationInfo",
+          "websiteContent"
+        ]
+      }
+    }
+  }
 }
