@@ -23,8 +23,6 @@
         empty: 'Geen versies gevonden. Installeer de app Flow Version History op je Homey om versies van je flows op te slaan.',
         install: 'Flow Version History openen in de Homey App Store',
         close: 'Sluiten',
-        copy: 'JSON kopiëren',
-        copied: 'Gekopieerd',
         count: (n) => (n === 1 ? '1 versie' : `${n} versies`),
         revision: (n) => `Versie ${n}`,
         noSession: 'Geen Homey-sessie gevonden in de opslag van deze pagina. Log opnieuw in op my.homey.app.',
@@ -49,8 +47,6 @@
         empty: 'No revisions found. Install the Flow Version History app on your Homey to start saving revisions of your flows.',
         install: 'Open Flow Version History in the Homey App Store',
         close: 'Close',
-        copy: 'Copy JSON',
-        copied: 'Copied',
         count: (n) => (n === 1 ? '1 revision' : `${n} revisions`),
         revision: (n) => `Revision ${n}`,
         noSession: 'No Homey session found in this page’s storage. Sign in again at my.homey.app.',
@@ -264,10 +260,18 @@
       for (const k of FILE_KEYS) if (typeof raw[k] === 'string' && raw[k]) names.push(raw[k]);
     }
     const urls = names.map((n) => {
-      if (/^https?:\/\//i.test(n)) return n;
+      if (/^https?:\/\//i.test(n)) {
+        try {
+          const url = new URL(n);
+          if (url.protocol === 'https:' && url.origin === origin && !url.username && !url.password) {
+            return url.href;
+          }
+        } catch (_) { /* reject invalid URLs */ }
+        return null;
+      }
       if (n.startsWith('/')) return origin + n;
       return base + (/\.json$/i.test(n) ? n : `${n}.json`);
-    });
+    }).filter(Boolean);
     return [...new Set(urls)];
   }
 
@@ -278,7 +282,7 @@
     const { homeyId } = getHomeySession();
     for (const url of candidateUrls(item.raw, homeyId)) {
       try {
-        const res = await fetch(url, { cache: 'no-store' }); // public, no auth
+        const res = await fetch(url, { cache: 'no-store', redirect: 'error' }); // public, no auth
         if (!res.ok) continue;
         const found = findFlowObject(await res.json());
         if (found) return found;
@@ -380,14 +384,9 @@
     .rtitle { flex: 1; min-width: 0; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .rtime { color: var(--muted); font-size: 13px; white-space: nowrap; }
     .detail { padding: 0 20px 14px 42px; }
-    pre {
-      margin: 0 0 8px; padding: 10px 12px; max-height: 280px; overflow: auto;
-      background: var(--soft); border-radius: 8px; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      white-space: pre-wrap; word-break: break-word;
-    }
-    .copy { border: 1px solid var(--line); background: transparent; border-radius: 7px; padding: 4px 10px; font-size: 12.5px; }
-    .copy:hover { background: var(--soft); }
     .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .cancel { border: 1px solid var(--line); background: transparent; border-radius: 7px; padding: 4px 10px; font-size: 12.5px; }
+    .cancel:hover { background: var(--soft); }
     .restore, .go { border: 1px solid var(--accent); background: var(--accent); color: #fff; border-radius: 7px; padding: 4px 12px; font-size: 12.5px; font-weight: 550; }
     @media (prefers-color-scheme: dark) { .restore, .go { color: #0c1a2b; } }
     .restore:hover, .go:hover { filter: brightness(1.08); }
@@ -485,16 +484,6 @@
   }
 
   function renderRevision(item, fmt, flow) {
-    const json = JSON.stringify(item.raw, null, 2);
-    const copyBtn = el('button', { class: 'copy', type: 'button', text: T.copy });
-    copyBtn.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(json);
-        copyBtn.textContent = T.copied;
-        setTimeout(() => { copyBtn.textContent = T.copy; }, 1200);
-      } catch (_) { /* clipboard may be blocked */ }
-    });
-
     return el(
       'details',
       {},
@@ -504,15 +493,15 @@
         el('span', { class: 'rtitle', text: item.title }),
         item.date ? el('span', { class: 'rtime', text: fmt.format(item.date) }) : null,
       ),
-      el('div', { class: 'detail' }, el('pre', { text: json }), buildActions(item, flow, copyBtn)),
+      el('div', { class: 'detail' }, buildActions(item, flow)),
     );
   }
 
 
-  function buildActions(item, flow, copyBtn) {
+  function buildActions(item, flow) {
     const status = el('span', { class: 'status', role: 'status' });
     const restoreBtn = el('button', { class: 'restore', type: 'button', text: T.restore });
-    const cancelBtn = el('button', { class: 'copy', type: 'button', text: T.cancel });
+    const cancelBtn = el('button', { class: 'cancel', type: 'button', text: T.cancel });
     const goBtn = el('button', { class: 'go', type: 'button', text: T.restoreNow });
     const confirm = el('span', { class: 'confirm' }, el('span', { class: 'q', text: T.confirm }), goBtn, cancelBtn);
     confirm.hidden = true;
@@ -556,7 +545,7 @@
       }
     });
 
-    return el('div', { class: 'actions' }, restoreBtn, confirm, copyBtn, status);
+    return el('div', { class: 'actions' }, restoreBtn, confirm, status);
   }
 
   /* ------------------------------------------------------------------ *
